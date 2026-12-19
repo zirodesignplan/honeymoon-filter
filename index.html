@@ -1,0 +1,974 @@
+<!doctype html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>플래닛투어 30초 허니문 필터</title>
+  <style>
+    :root {
+      --ground: #F6F7F9;
+      --card: #FFFFFF;
+      --fill: #F3F4F6;
+      --track: #E1E4E8;
+      --text: #111214;
+      --quiet: #6B7078;
+      --faint: #9AA0A8;
+      --key: #000000;
+      --on-key: #FFFFFF;
+      --warn: #B45309;
+      --warn-bg: rgba(180, 83, 9, .12);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --ground: #101114;
+        --card: #1B1D22;
+        --fill: rgb(255 255 255 / .07);
+        --track: rgb(255 255 255 / .14);
+        --text: #F4F5F7;
+        --quiet: #B6BAC4;
+        --faint: #7E8490;
+        --key: #F4F5F7;
+        --on-key: #111214;
+        --warn: #F59E0B;
+        --warn-bg: rgba(245, 158, 11, .16);
+      }
+    }
+
+    * { box-sizing: border-box; }
+    html { color-scheme: light dark; -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      background: var(--ground);
+      color: var(--text);
+      font-family: Pretendard, system-ui, -apple-system, sans-serif;
+      font-variant-numeric: tabular-nums;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button { font-family: inherit; }
+    :focus-visible { outline: 2px solid var(--key); outline-offset: 2px; }
+
+    .wrap {
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 18px 16px calc(36px + env(safe-area-inset-bottom));
+      min-height: 100dvh;
+    }
+    @media (min-width: 760px) {
+      .wrap { max-width: 620px; padding-top: 36px; }
+    }
+
+    /* header */
+    .top { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+    .brand {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      text-wrap: balance;
+    }
+    .progress { display: flex; align-items: center; gap: 10px; }
+    .segs { display: flex; gap: 5px; flex: 1; min-width: 0; }
+    .segs i { flex: 1; height: 5px; border-radius: 999px; background: var(--track); transition: background-color 160ms ease-out; }
+    .segs i.on { background: var(--key); }
+    .step-count { font-size: 12.5px; font-weight: 600; color: var(--quiet); min-width: 28px; text-align: right; }
+
+    /* shared surfaces */
+    .card { background: var(--card); border-radius: 20px; padding: 20px 16px; }
+    .view { animation: rise 180ms ease-out; }
+    @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+    /* step */
+    .step-label { margin: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--quiet); }
+    .question {
+      margin: 0 0 18px;
+      font-size: 22px;
+      line-height: 1.3;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      text-wrap: balance;
+    }
+    .options { display: flex; flex-direction: column; gap: 10px; }
+    .options.locked { pointer-events: none; }
+    .opt {
+      appearance: none;
+      border: 0;
+      width: 100%;
+      min-height: 64px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: var(--fill);
+      color: var(--text);
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      cursor: pointer;
+      transition: transform 120ms ease-out, background-color 140ms ease-out, color 140ms ease-out;
+    }
+    .opt:active { transform: scale(.97); }
+    .opt.selected { background: var(--key); color: var(--on-key); }
+    .opt-title { font-size: 16.5px; font-weight: 700; letter-spacing: -0.01em; }
+    .opt-sub { font-size: 13px; line-height: 1.4; color: var(--quiet); }
+    .opt.selected .opt-sub { color: inherit; opacity: .75; }
+    .back {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--quiet);
+      font-size: 14px;
+      font-weight: 600;
+      min-height: 44px;
+      padding: 8px 4px 0;
+      margin-top: 8px;
+      cursor: pointer;
+      align-self: flex-start;
+      transition: transform 120ms ease-out;
+    }
+    .back:active { transform: scale(.97); }
+
+    /* result hero (the one backdrop card) */
+    .hero {
+      border-radius: 20px;
+      padding: 22px 20px 20px;
+      margin-bottom: 18px;
+      overflow: hidden;
+      color: #FFFFFF;
+      background: #14181F url(_platform/backdrops/e4.jpg) center / cover no-repeat;
+      animation: rise 180ms ease-out;
+    }
+    .hero-kicker { margin: 0; font-size: 13px; font-weight: 600; color: rgb(255 255 255 / .72); }
+    .hero-title {
+      margin: 6px 0 4px;
+      font-size: 30px;
+      line-height: 1.16;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      text-wrap: balance;
+    }
+    .hero-sub { margin: 0; font-size: 14px; line-height: 1.45; color: rgb(255 255 255 / .78); }
+    .hero-conds { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 14px 0 0; }
+    .hero-conds li {
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: rgb(255 255 255 / .14);
+      color: #FFFFFF;
+    }
+    .hero-check { margin: 12px 0 0; font-size: 12.5px; line-height: 1.5; color: rgb(255 255 255 / .72); }
+    .hero-cta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 50px;
+      margin-top: 14px;
+      border-radius: 12px;
+      background: #FFFFFF;
+      color: #111214;
+      font-size: 15.5px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      text-decoration: none;
+      transition: transform 120ms ease-out;
+    }
+    .hero-cta:active { transform: scale(.97); }
+    .hero-note { margin: 12px 0 0; font-size: 12.5px; color: rgb(255 255 255 / .72); }
+
+    /* result sections */
+    .sec { margin-bottom: 18px; }
+    .sec-title { margin: 0 0 8px 2px; font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
+    .dest { background: var(--fill); border-radius: 12px; padding: 16px; }
+    .dest + .dest { margin-top: 10px; }
+    .dest-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+    .dest-name { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+    .dest-meta { font-size: 12.5px; font-weight: 600; color: var(--quiet); white-space: nowrap; }
+    .dest-reason { margin: 6px 0 0; font-size: 14px; line-height: 1.55; }
+
+    .tradeoff { margin: 8px 0 0; font-size: 13px; line-height: 1.5; color: var(--quiet); }
+    .tradeoff strong { color: var(--text); font-weight: 700; }
+
+    .season { margin: 10px 0 0; display: flex; align-items: flex-start; gap: 7px; font-size: 13px; line-height: 1.5; color: var(--quiet); }
+    .season-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--warn); margin-top: 5px; }
+    .season strong { color: var(--warn); font-weight: 700; }
+    .season-tag {
+      display: inline-block;
+      padding: 1px 8px;
+      margin: 0 3px;
+      border-radius: 999px;
+      background: var(--warn-bg);
+      color: var(--warn);
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .fix { margin-top: 12px; }
+    .fix-label { display: block; font-size: 12px; font-weight: 700; color: var(--quiet); margin-bottom: 3px; }
+    .fix-text { margin: 0; font-size: 14px; line-height: 1.5; font-weight: 600; }
+    .apply {
+      appearance: none;
+      border: 0;
+      margin-top: 10px;
+      min-height: 46px;
+      padding: 0 16px;
+      border-radius: 12px;
+      background: var(--key);
+      color: var(--on-key);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 120ms ease-out;
+    }
+    .apply:active { transform: scale(.97); }
+
+    .extra { margin: 8px 2px 0; font-size: 13px; line-height: 1.5; color: var(--quiet); }
+    .ask-note { margin: 10px 2px 0; font-size: 12.5px; line-height: 1.5; color: var(--quiet); }
+
+    .why-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+    .why-axis { display: block; font-size: 12px; font-weight: 700; color: var(--quiet); margin-bottom: 3px; }
+    .why-list p { margin: 0; font-size: 14px; line-height: 1.58; }
+    .why-note { margin: 12px 0 0; font-size: 13px; line-height: 1.5; color: var(--quiet); }
+
+    .season-pick { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+    .season-pick-label { margin: 0 4px 0 0; font-size: 12.5px; font-weight: 700; color: var(--quiet); }
+    .chip {
+      appearance: none;
+      border: 0;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: var(--fill);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 120ms ease-out, background-color 140ms ease-out, color 140ms ease-out;
+    }
+    .chip:active { transform: scale(.97); }
+    .chip[aria-pressed="true"] { background: var(--key); color: var(--on-key); }
+    .season-summary { margin: 0 0 12px; font-size: 13px; line-height: 1.5; color: var(--quiet); }
+    .season-summary strong { color: var(--text); font-weight: 700; }
+
+    .season-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+    .season-list li { display: flex; align-items: flex-start; gap: 8px; font-size: 13px; line-height: 1.5; color: var(--quiet); }
+    .season-list strong { color: var(--text); font-weight: 700; }
+
+    .flow-actions { display: flex; justify-content: center; margin-top: 2px; }
+    .restart-link {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--quiet);
+      font-size: 14px;
+      font-weight: 600;
+      min-height: 44px;
+      padding: 0 12px;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .restart-link:active { transform: scale(.97); }
+
+    .result { padding-bottom: 84px; }
+    .cta-bar {
+      position: fixed;
+      inset: auto 0 0 0;
+      z-index: 10;
+      padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+      background: var(--ground);
+      box-shadow: 0 -8px 24px rgb(0 0 0 / .10);
+    }
+    .cta-bar-inner { max-width: 540px; margin: 0 auto; }
+    @media (min-width: 760px) { .cta-bar-inner { max-width: 620px; } }
+    .cta {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 52px;
+      border-radius: 14px;
+      background: var(--key);
+      color: var(--on-key);
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      text-decoration: none;
+      transition: transform 120ms ease-out;
+    }
+    .cta:active { transform: scale(.97); }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <h1 class="brand">플래닛투어 30초 허니문 필터</h1>
+      <div class="progress" aria-label="진행 상황">
+        <div class="segs" id="segs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <span class="step-count" id="stepCount">1/4</span>
+      </div>
+    </header>
+    <main id="app"></main>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var KAKAO_URL = 'https://pf.kakao.com/_PtRLb/chat';
+
+      var CONCEPT_LABEL = { relax: '풀빌라·물놀이 찐 휴양', tour: '관광·쇼핑·액티비티', both: '반반 (관광 + 휴양)' };
+      var DURATION_LABEL = { '5': '5박 7일', '6-7': '6~7박', '8': '8박 이상' };
+      var FLIGHT_LABEL = { '7': '7시간 이내', '10': '10시간 이내', '13': '13시간 이상 (직항)', '15+': '경유(18시간+)도 괜찮아요' };
+      var FLIGHT_PHRASE = { '7': '7시간 이내', '10': '10시간 이내', '13': '13시간 이상(직항)', '15+': '경유(18시간+)도 가능' };
+      var FLIGHT_CHIP = { '7': '직항 7시간 이내', '10': '직항 10시간 이내', '13': '직항 13시간 이상', '15+': '경유 18시간+ 가능' };
+      var BUDGET_LABEL = { low: '2인 550~600만원대', high: '2인 800만원 이상' };
+
+      var STEPS = [
+        {
+          key: 'concept',
+          label: '여행 컨셉',
+          question: '두 분의 허니문, 어떤 느낌으로 다녀오세요?',
+          options: [
+            { value: 'relax', title: '풀빌라·물놀이 찐 휴양', sub: '리조트에서 수영하고 먹고 쉬는 게 목적' },
+            { value: 'tour', title: '관광·쇼핑·액티비티', sub: '돌아다니고 사고 체험하는 재미' },
+            { value: 'both', title: '반반 (관광 + 휴양)', sub: '관광도 하고 리조트에서 쉬기도' }
+          ]
+        },
+        {
+          key: 'duration',
+          label: '여행 기간',
+          question: '며칠 다녀오실 계획인가요?',
+          options: [
+            { value: '5', title: '5박 7일 (4~5박)', sub: '직장인 1주일 휴가 대부분 · 몰디브·칸쿤 4박 포함' },
+            { value: '6-7', title: '6~7박', sub: '하루 이틀 더 여유롭게' },
+            { value: '8', title: '8박 이상', sub: '스페인·포르투갈, 스위스·이탈리아 등' }
+          ]
+        },
+        {
+          key: 'flight',
+          label: '비행시간',
+          question: '비행시간은 어디까지 괜찮으세요?',
+          options: [
+            { value: '7', title: '7시간 이내', sub: '태국 6시간 · 발리 7시간' },
+            { value: '10', title: '10시간 이내', sub: '하와이 9시간 · 시드니 10시간까지' },
+            { value: '13', title: '13시간 이상 (직항)', sub: '유럽 직항 13~15시간까지' },
+            { value: '15+', title: '경유(18시간+)도 괜찮아요', sub: '몰디브 · 칸쿤 경유 18시간 이상' }
+          ]
+        },
+        {
+          key: 'budget',
+          label: '2인 현실 예산',
+          question: '항공·숙소·식사까지 포함한 2인 예산은요?',
+          options: [
+            { value: 'low', title: '2인 550~600만원대', sub: '항공·숙소·식사 포함 기준' },
+            { value: 'high', title: '2인 800만원 이상', sub: '현지 식비·쇼핑까지 현실 체감' }
+          ]
+        }
+      ];
+
+      var SEASONS = [
+        { value: 'spring', label: '봄', months: '3~5월' },
+        { value: 'summer', label: '여름', months: '6~8월' },
+        { value: 'autumn', label: '가을', months: '9~11월' },
+        { value: 'winter', label: '겨울', months: '12~2월' }
+      ];
+      function seasonLabel(v) {
+        for (var i = 0; i < SEASONS.length; i++) { if (SEASONS[i].value === v) return SEASONS[i].label + '(' + SEASONS[i].months + ')'; }
+        return '';
+      }
+
+      var SEASON = {
+        sydney: {
+          label: '호주',
+          text: '호주 휴양(케언즈 등 북부)은 12~3월이 몬순·싸이클론 집중기(호주 기상청 기준, 공식 시즌 11~4월)라 비추',
+          when: { spring: 'part', winter: 'full', autumn: 'part' }
+        },
+        maldives: {
+          label: '몰디브',
+          text: '5월 중순~11월은 우기(남서몬순)라 날씨·파도 리스크로 비추 · 건기는 1~3월',
+          when: { spring: 'part', summer: 'full', autumn: 'full' }
+        },
+        cancun: {
+          label: '칸쿤',
+          text: '5~10월 우기, 6~11월 허리케인 시즌(8~10월 피크)이라 여름~초가을 비추',
+          when: { spring: 'part', summer: 'full', autumn: 'full' }
+        },
+        'eu-south': {
+          label: '스페인 남부',
+          text: '7~8월은 40°C 안팎 폭염 시즌이라 도보·야외 관광이 힘들어 비추',
+          when: { summer: 'full' }
+        },
+        'eu-alps': {
+          label: '이탈리아',
+          text: '7~8월은 한여름 폭염·성수기 인파(8월 휴가철 휴무 포함)가 겹쳐 비추',
+          when: { summer: 'full' }
+        }
+      };
+      var SEASON_BY_DEST = {
+        sydney: SEASON.sydney,
+        maldives: SEASON.maldives,
+        cancun: SEASON.cancun,
+        'eu-south': SEASON['eu-south'],
+        'eu-alps': SEASON['eu-alps']
+      };
+      var SEASON_ORDER = ['sydney', 'maldives', 'cancun', 'eu-south', 'eu-alps'];
+
+      var EURO_IDS = ['europe-east', 'eu-south', 'eu-alps'];
+
+      var DESTS = [
+        {
+          id: 'thai', name: '태국', concepts: ['relax'], duration: { '5': 1, '6-7': 2 },
+          hours: 6, direct: true, budget: 'low',
+          reason: '풀빌라 휴양에 호핑투어·해양 액티비티까지 함께 즐기기 좋고, 직항 6시간·2인 550~600만원대로 부담이 적어요.',
+          tradeoff: '유럽 같은 유적·도시 쇼핑보다 리조트 휴양과 액티비티 중심이에요.'
+        },
+        {
+          id: 'bali', name: '발리', concepts: ['relax', 'both'], duration: { '5': 1, '6-7': 1 },
+          hours: 7, direct: true, budget: 'low',
+          reason: '리조트 휴양과 관광을 함께 즐기기 좋아요. 5박 7일, 2인 550~600만원대로 부담이 적어요.',
+          tradeoff: '유럽·하와이 같은 대규모 쇼핑·액티비티는 기대하기 어려워요.'
+        },
+        {
+          id: 'maldives', name: '몰디브', concepts: ['relax'], duration: { '5': 2, '6-7': 2 },
+          hours: 15, direct: false, budget: 'high',
+          reason: '워터빌라·물놀이 휴양의 정석으로, 리조트 1박 단가 때문에 보통 4박(4박 6일~5박 7일) 일정으로 많이 가세요.',
+          tradeoff: '관광·쇼핑은 거의 없고 직항이 없어 경유(약 15시간)가 필요해요.'
+        },
+        {
+          id: 'cancun', name: '칸쿤', concepts: ['relax'], duration: { '5': 2, '6-7': 1 },
+          hours: 21, direct: false, budget: 'high',
+          reason: '올인클루시브 리조트와 카리브해 휴양을 보통 4~6박 일정으로 다녀오는 곳이에요.',
+          tradeoff: '비행이 21시간(경유)으로 길고 관광·쇼핑 비중은 적어요.'
+        },
+        {
+          id: 'hawaii', name: '하와이', concepts: ['tour', 'both'], duration: { '5': 1, '6-7': 2, '8': 3 },
+          hours: 9, direct: true, budget: 'high',
+          reason: '플래닛투어 상담 기준 관광·쇼핑 80% + 휴양 20% 비중이라 쇼핑·액티비티에 잘 맞고, 본섬(오아후)은 5박·빅아일랜드 등 이웃섬 포함 시 8~9박 일정도 가능해요.',
+          tradeoff: '풀빌라에서 물놀이만 하기엔 관광·쇼핑 비중이 커요.'
+        },
+        {
+          id: 'sydney', name: '시드니', concepts: ['tour', 'both'], duration: { '5': 1, '6-7': 2 },
+          hours: 10, direct: true, budget: 'high',
+          reason: '도시 관광·쇼핑과 바다를 함께 즐기는 반반 여행지로, 직항 10시간이면 닿아요.',
+          tradeoff: '풀빌라 리조트에서만 쉬는 물놀이 휴양은 기대하기 어려워요.'
+        },
+        {
+          id: 'europe-east', name: '동유럽', concepts: ['tour'], duration: { '6-7': 1 },
+          hours: 14, direct: true, budget: 'high',
+          reason: '6~7박 일정으로 관광·쇼핑을 알차게 도는 가성비 좋은 유럽 코스예요.',
+          tradeoff: '해변 휴양·물놀이와는 거리가 멀어요.'
+        },
+        {
+          id: 'eu-south', name: '스페인·포르투갈', concepts: ['tour'], duration: { '8': 1 },
+          hours: 14, direct: true, budget: 'high',
+          reason: '8박 이상 일정으로 관광·쇼핑·액티비티를 넉넉하게 즐기는 대표 남유럽 코스예요.',
+          tradeoff: '풀빌라 휴양보다 도시 이동이 많은 일정이에요.'
+        },
+        {
+          id: 'eu-alps', name: '스위스·이탈리아', concepts: ['tour'], duration: { '8': 1 },
+          hours: 14, direct: true, budget: 'high',
+          reason: '8박 이상으로 자연과 도시 관광을 함께 담는 대표 유럽 코스예요.',
+          tradeoff: '해변 물놀이·리조트 휴양은 기대하기 어려워요.'
+        }
+      ];
+
+      /* ---------- Korean particle helpers ---------- */
+      function hasBatchim(str) {
+        var s = String(str).trim();
+        if (!s) return false;
+        var code = s.charCodeAt(s.length - 1);
+        if (code < 0xAC00 || code > 0xD7A3) return false;
+        return (code - 0xAC00) % 28 !== 0;
+      }
+      function josa(word, withB, withoutB) {
+        return word + (hasBatchim(word) ? withB : withoutB);
+      }
+      function roParticle(word) {
+        var s = String(word).trim();
+        var code = s.charCodeAt(s.length - 1);
+        if (code >= 0xAC00 && code <= 0xD7A3) {
+          var t = (code - 0xAC00) % 28;
+          if (t !== 0 && t !== 8) return '으로';
+        }
+        return '로';
+      }
+      function seqNames(list) {
+        return list.map(function (d) { return d.name; }).join('·');
+      }
+      function escAttr(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+      }
+
+      /* ---------- matching ---------- */
+      function flightAllowed(d, flight) {
+        if (flight === '15+') return true;
+        if (flight === '13') return d.direct;
+        return d.hours <= Number(flight);
+      }
+      function flightMeta(d) {
+        return d.direct ? ('직항 ' + d.hours + '시간') : ('경유만 · ' + d.hours + '시간');
+      }
+
+      function evaluate(sel) {
+        var rows = DESTS.map(function (d) {
+          var fit = {
+            concept: d.concepts.indexOf(sel.concept) !== -1,
+            duration: Object.prototype.hasOwnProperty.call(d.duration, sel.duration),
+            flight: flightAllowed(d, sel.flight),
+            budget: d.budget === sel.budget
+          };
+          var fails = ['concept', 'duration', 'flight', 'budget'].filter(function (k) { return !fit[k]; });
+          return { d: d, fit: fit, fails: fails, durLevel: d.duration[sel.duration] || 9 };
+        });
+        var matches = rows.filter(function (r) { return r.fails.length === 0; })
+          .sort(function (a, b) { return a.durLevel - b.durLevel || a.d.hours - b.d.hours; });
+
+        var alternatives = [];
+        if (matches.length === 0) {
+          function score(r) {
+            return (4 - r.fails.length) * 100 + (r.fit.concept ? 8 : 0) + (r.fit.duration ? 4 : 0) + (r.fit.flight ? 2 : 0) + (r.fit.budget ? 1 : 0);
+          }
+          alternatives = rows.slice()
+            .sort(function (a, b) { return score(b) - score(a) || a.d.hours - b.d.hours; })
+            .slice(0, 2)
+            .map(function (r) { return { d: r.d, fit: r.fit, fails: r.fails, changes: makeChanges(r) }; });
+        }
+        return { rows: rows, matches: matches, alternatives: alternatives, zero: matches.length === 0 };
+      }
+
+      function makeChanges(r) {
+        var d = r.d, fit = r.fit, changes = [];
+        if (!fit.concept) {
+          var ct = d.concepts[0];
+          var cl = CONCEPT_LABEL[ct];
+          changes.push({ axis: 'concept', value: ct, text: "여행 컨셉을 '" + cl + "'" + roParticle(cl) });
+        }
+        if (!fit.duration) {
+          var keys = Object.keys(d.duration).sort(function (a, b) { return d.duration[a] - d.duration[b]; });
+          var dt = keys[0];
+          var dl = DURATION_LABEL[dt];
+          changes.push({ axis: 'duration', value: dt, text: "여행 기간을 '" + dl + "'" + roParticle(dl) });
+        }
+        if (!fit.flight) {
+          var opts = ['7', '10', '13', '15+'];
+          var ft = opts.find(function (f) { return flightAllowed(d, f); });
+          var fl = FLIGHT_PHRASE[ft];
+          changes.push({ axis: 'flight', value: ft, text: "비행시간을 '" + fl + "'" + roParticle(fl) });
+        }
+        if (!fit.budget) {
+          var bl = BUDGET_LABEL[d.budget];
+          changes.push({ axis: 'budget', value: d.budget, text: "예산을 '" + bl + "'" + roParticle(bl) });
+        }
+        return changes;
+      }
+
+      /* ---------- why-excluded sentences ---------- */
+      function flightListText(list) {
+        var sorted = list.slice().sort(function (a, b) { return a.hours - b.hours; });
+        var euroCount = sorted.filter(function (d) { return EURO_IDS.indexOf(d.id) !== -1; }).length;
+        var parts = [];
+        var euroDone = false;
+        sorted.forEach(function (d) {
+          if (EURO_IDS.indexOf(d.id) !== -1) {
+            if (euroCount === 3) {
+              if (!euroDone) { parts.push('유럽(13~15시간)'); euroDone = true; }
+            } else {
+              parts.push(d.name + '(' + d.hours + '시간)');
+            }
+          } else {
+            parts.push(d.name + '(' + d.hours + '시간' + (d.direct ? '' : '·경유') + ')');
+          }
+        });
+        return parts.join('·');
+      }
+
+      function whyBullets(sel) {
+        var list = [];
+
+        // 여행 컨셉
+        var cFail = DESTS.filter(function (d) { return d.concepts.indexOf(sel.concept) === -1; });
+        if (cFail.length) {
+          var cText;
+          if (sel.concept === 'relax') {
+            cText = josa(seqNames(cFail), '은', '는') + " 관광·쇼핑·액티비티 중심이라 '풀빌라·물놀이 찐 휴양' 목적과는 결이 달라요.";
+            if (cFail.some(function (d) { return d.id === 'hawaii'; })) {
+              cText += ' 특히 하와이는 해변 이미지 때문에 휴양지로 많이 생각하시지만, 플래닛투어 상담 기준 관광·쇼핑 80% + 휴양 20% 비중이라 풀빌라 물놀이 목적이라면 발리·태국이 훨씬 만족도가 높아요.';
+            }
+          } else if (sel.concept === 'tour') {
+            cText = josa(seqNames(cFail), '은', '는') + ' 휴양 중심이라 관광·쇼핑·액티비티 위주 여행에서는 우선순위가 낮아요.';
+            if (cFail.some(function (d) { return d.id === 'bali'; })) {
+              cText += ' 발리는 리조트+관광 반반이지만 관광 비중은 유럽·하와이보다 적어요.';
+            }
+          } else {
+            var relaxOnly = cFail.filter(function (d) { return d.concepts.length === 1 && d.concepts[0] === 'relax'; });
+            var tourOnly = cFail.filter(function (d) { return d.concepts.length === 1 && d.concepts[0] === 'tour'; });
+            var cParts = [];
+            if (relaxOnly.length) cParts.push(josa(seqNames(relaxOnly), '은', '는') + ' 휴양만 가능하고');
+            if (tourOnly.length) cParts.push(josa(seqNames(tourOnly), '은', '는') + ' 관광 중심이라');
+            cText = cParts.join(', ') + ' 관광과 휴양을 반반으로 나누기엔 한쪽으로 치우쳐요.';
+          }
+          list.push({ axis: '여행 컨셉', text: cText });
+        }
+
+        // 여행 기간
+        var dFail = DESTS.filter(function (d) { return !Object.prototype.hasOwnProperty.call(d.duration, sel.duration); });
+        if (dFail.length) {
+          var dText;
+          if (sel.duration === '5') {
+            var eu8 = dFail.filter(function (d) { return EURO_IDS.indexOf(d.id) !== -1 && d.duration['8']; });
+            var far8 = dFail.filter(function (d) { return d.duration['8'] && EURO_IDS.indexOf(d.id) === -1; });
+            var six = dFail.filter(function (d) { return d.duration['6-7']; });
+            var dParts = [];
+            if (eu8.length) dParts.push(josa(seqNames(eu8) + ' 등 장거리 유럽', '은', '는') + ' 8박 이상을 추천해서 5박 7일에서는 제외됐어요.');
+            if (far8.length) dParts.push(josa(seqNames(far8), '은', '는') + ' 8박 이상이 어울려요.');
+            if (six.length) dParts.push(josa(seqNames(six), '은', '는') + ' 6~7박 일정이 알맞아요.');
+            dText = dParts.join(' ');
+          } else if (sel.duration === '6-7') {
+            dText = josa(seqNames(dFail), '은', '는') + ' 8박 이상이 필요해서 6~7박에서는 제외됐어요.';
+          } else {
+            dText = josa(seqNames(dFail), '은', '는') + ' 보통 4~7박 일정이 대표적이라 8박 이상에서는 우선순위가 낮아요.';
+          }
+          list.push({ axis: '여행 기간', text: dText });
+        }
+
+        // 비행시간
+        var fFail = DESTS.filter(function (d) { return !flightAllowed(d, sel.flight); });
+        if (fFail.length) {
+          var fTxt = flightListText(fFail);
+          var fText = '';
+          if (sel.flight === '7') {
+            fText = josa(fTxt, '은', '는') + ' 7시간을 넘어서 제외됐어요.';
+            if (fFail.some(function (d) { return !d.direct; })) fText += ' 몰디브·칸쿤은 직항 없이 경유만 가능해요.';
+          } else if (sel.flight === '10') {
+            fText = josa(fTxt, '은', '는') + ' 10시간을 넘어서 제외됐어요.';
+            if (fFail.some(function (d) { return !d.direct; })) fText += ' 몰디브·칸쿤은 직항 없이 경유만 가능해요.';
+          } else if (sel.flight === '13') {
+            fText = josa(fTxt, '은', '는') + ' 직항 없이 경유만 가능해서 제외됐어요.';
+          }
+          if (fText) list.push({ axis: '비행시간', text: fText });
+        }
+
+        // 예산
+        var bFail = DESTS.filter(function (d) { return d.budget !== sel.budget; });
+        if (bFail.length) {
+          var bText;
+          if (sel.budget === 'low') {
+            var main = bFail.filter(function (d) { return d.id !== 'maldives' && d.id !== 'cancun'; });
+            var far = bFail.filter(function (d) { return d.id === 'maldives' || d.id === 'cancun'; });
+            var bParts = [];
+            if (main.length) {
+              var nmList = main.filter(function (d) { return EURO_IDS.indexOf(d.id) === -1; }).map(function (d) { return d.name; });
+              if (main.some(function (d) { return EURO_IDS.indexOf(d.id) !== -1; })) nmList.push('유럽');
+              bParts.push(josa(nmList.join('·'), '은', '는') + ' 현지 식비·쇼핑까지 포함하면 2인 800만원 이상이 현실적이라 제외됐어요.');
+            }
+            if (far.length) {
+              bParts.push(josa(seqNames(far), '은', '는') + ' 장거리라 2인 800만원 이상이 필요해요.');
+            }
+            bText = bParts.join(' ');
+          } else {
+            bText = josa(seqNames(bFail), '은', '는') + " 2인 550~600만원대로 맞추는 실속형이라 '2인 800만원 이상' 기준의 추천에서는 빠졌어요. 예산을 아끼고 싶다면 충분히 좋은 선택이에요.";
+          }
+          list.push({ axis: '예산', text: bText });
+        }
+
+        return list;
+      }
+
+      /* ---------- state ---------- */
+      var state = { concept: null, duration: null, flight: null, budget: null, season: null };
+      var step = 0;
+      var advanceTimer = null;
+
+      var STORE_KEYS = { concept: 'hf_concept', duration: 'hf_duration', flight: 'hf_flight', budget: 'hf_budget', season: 'hf_season' };
+
+      function storeGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
+      function storeSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) {} }
+      function storeDel(k) { try { window.localStorage.removeItem(k); } catch (e) {} }
+
+      var app = document.getElementById('app');
+      var segs = document.getElementById('segs');
+      var stepCount = document.getElementById('stepCount');
+
+      function renderProgress() {
+        var idx = step >= 4 ? 4 : step + 1;
+        var cells = segs.querySelectorAll('i');
+        for (var i = 0; i < cells.length; i++) {
+          cells[i].className = i < idx ? 'on' : '';
+        }
+        stepCount.textContent = idx + '/4';
+      }
+
+      function render(keepScroll) {
+        var y = 0;
+        try { y = window.scrollY || 0; } catch (e) {}
+        renderProgress();
+        if (step >= 4 && state.concept && state.duration && state.flight && state.budget) {
+          app.innerHTML = resultHTML();
+        } else {
+          app.innerHTML = stepHTML();
+        }
+        try { window.scrollTo(0, keepScroll ? y : 0); } catch (e) {}
+      }
+
+      function stepHTML() {
+        var s = STEPS[step];
+        var opts = s.options.map(function (o) {
+          var on = state[s.key] === o.value;
+          return '<button type="button" class="opt' + (on ? ' selected' : '') + '" data-action="option" data-value="' + o.value + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+            '<span class="opt-title">' + o.title + '</span>' +
+            '<span class="opt-sub">' + o.sub + '</span>' +
+            '</button>';
+        }).join('');
+        return '<section class="card view step-card">' +
+          '<p class="step-label">' + s.label + '</p>' +
+          '<h2 class="question">' + s.question + '</h2>' +
+          '<div class="options" id="options">' + opts + '</div>' +
+          (step > 0 ? '<button type="button" class="back" data-action="back">← 이전 단계</button>' : '') +
+          '</section>';
+      }
+
+      function seasonTag(destId, season) {
+        if (!season) return '';
+        var s = SEASON_BY_DEST[destId];
+        if (!s || !s.when) return '';
+        var level = s.when[season];
+        if (!level) return '';
+        var info = null;
+        for (var i = 0; i < SEASONS.length; i++) { if (SEASONS[i].value === season) info = SEASONS[i]; }
+        if (!info) return '';
+        return '<span class="season-tag">선택한 ' + info.label + (level === 'part' ? ' 일부 해당' : ' 해당') + '</span>';
+      }
+
+      function destCardHTML(d, isAlt, changes) {
+        var h = '<article class="dest">' +
+          '<div class="dest-top"><h4 class="dest-name">' + d.name + '</h4><span class="dest-meta">' + flightMeta(d) + '</span></div>' +
+          '<p class="dest-reason">' + d.reason + '</p>' +
+          '<p class="tradeoff"><strong>포기할 것</strong> · ' + d.tradeoff + '</p>';
+        var se = SEASON_BY_DEST[d.id];
+        if (se) {
+          h += '<p class="season"><span class="season-dot" aria-hidden="true"></span><span><strong>시기별 비추천 안내</strong>' + seasonTag(d.id, state.season) + ' · ' + se.text + '</span></p>';
+        }
+        if (isAlt && changes && changes.length) {
+          var map = {};
+          changes.forEach(function (c) { map[c.axis] = c.value; });
+          var phrase = changes.map(function (c) { return c.text; }).join(' + ') + ' 바꾸면 딱 맞아요.';
+          var label = changes.length === 1 ? '조건 1개만 바꾸면 돼요' : ('조건 ' + changes.length + '개를 바꾸면 돼요');
+          h += '<div class="fix">' +
+            '<span class="fix-label">' + label + '</span>' +
+            '<p class="fix-text">' + phrase + '</p>' +
+            '<button type="button" class="apply" data-action="apply" data-changes="' + escAttr(JSON.stringify(map)) + '">이 조건으로 다시 보기</button>' +
+            '</div>';
+        }
+        h += '</article>';
+        return h;
+      }
+
+      function seasonSectionHTML() {
+        var picked = state.season;
+        var chips = '<div class="season-pick" role="group" aria-label="출발 시기 선택 (선택 사항)">' +
+          '<p class="season-pick-label">출발 시기 <span style="font-weight:600">(선택)</span></p>' +
+          SEASONS.map(function (s) {
+            var on = picked === s.value;
+            return '<button type="button" class="chip" data-action="season" data-value="' + s.value + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + s.label + ' ' + s.months + '</button>';
+          }).join('') +
+          '</div>';
+
+        var summary;
+        if (picked) {
+          var hit = SEASON_ORDER.filter(function (id) { return SEASON[id].when && SEASON[id].when[picked]; });
+          if (hit.length) {
+            summary = '<p class="season-summary">선택하신 <strong>' + seasonLabel(picked) + '</strong>에 주의할 지역 · ' + hit.map(function (id) { return SEASON[id].label; }).join(', ') + '</p>';
+          } else {
+            summary = '<p class="season-summary">선택하신 <strong>' + seasonLabel(picked) + '</strong>에는 해당하는 주의 지역이 없어요.</p>';
+          }
+        } else {
+          summary = '<p class="season-summary">출발 시기를 고르면 그 시기에 주의할 지역을 표시해 드려요.</p>';
+        }
+
+        var rows = SEASON_ORDER.map(function (id) {
+          var s = SEASON[id];
+          return '<li><span class="season-dot" aria-hidden="true"></span><span><strong>' + s.label + '</strong>' + seasonTag(id, picked) + ' · ' + s.text + '</span></li>';
+        }).join('');
+
+        return '<section class="sec">' +
+          '<h3 class="sec-title">시기별 비추천 안내</h3>' +
+          '<div class="card">' + chips + summary + '<ul class="season-list">' + rows + '</ul></div></section>';
+      }
+
+      function resultHTML() {
+        var sel = { concept: state.concept, duration: state.duration, flight: state.flight, budget: state.budget };
+        var ev = evaluate(sel);
+        var zero = ev.zero;
+        var shownMatches = zero ? [] : ev.matches.slice(0, 2);
+        var shownDests = zero
+          ? ev.alternatives.map(function (a) { return a.d; })
+          : shownMatches.map(function (m) { return m.d; });
+        var extra = zero ? [] : ev.matches.slice(2).map(function (m) { return m.d; });
+
+        var names = shownDests.map(function (d) { return d.name; }).join(' · ');
+        var heroKicker = zero ? '이 조건에 모두 맞는 곳은 없어요' : '두 분의 허니문 후보 지역';
+        var heroSub;
+        if (zero) {
+          var minChanges = Math.min.apply(null, ev.alternatives.map(function (a) { return a.changes.length; }));
+          heroSub = minChanges === 1
+            ? '가장 가까운 대안이에요. 아래 조건 1개만 바꾸면 딱 맞아요.'
+            : '가장 가까운 대안이에요. 아래 제안대로 바꾸면 딱 맞아요.';
+        } else {
+          heroSub = ev.matches.length > 2 ? '조건을 모두 만족하는 곳 중 우선 추천 2곳이에요.' : '선택하신 4가지 조건을 모두 만족하는 후보예요.';
+        }
+
+        var conds = [
+          CONCEPT_LABEL[sel.concept],
+          DURATION_LABEL[sel.duration],
+          FLIGHT_CHIP[sel.flight],
+          BUDGET_LABEL[sel.budget]
+        ];
+
+        var html = '<div class="view result">' +
+          '<section class="hero" aria-label="상담 제시용 요약">' +
+            '<p class="hero-kicker">' + heroKicker + '</p>' +
+            '<h2 class="hero-title">' + names + '</h2>' +
+            '<p class="hero-sub">' + heroSub + '</p>' +
+            '<ul class="hero-conds">' + conds.map(function (c) { return '<li>' + c + '</li>'; }).join('') + '</ul>' +
+            '<p class="hero-check">상담에서 확인할 것 · 출발월, 2인 예산에 포함된 항공·숙소·식비 범위</p>' +
+            '<a class="hero-cta" href="' + KAKAO_URL + '" target="_blank" rel="noopener">이 결과로 카톡 상담하기</a>' +
+            '<p class="hero-note">이 화면을 캡처해서 상담실에 보여주셔도 좋아요.</p>' +
+          '</section>';
+
+        html += '<section class="sec">' +
+          '<h3 class="sec-title">' + (zero ? '가장 가까운 현실 대안' : '추천 지역') + '</h3>' +
+          '<div class="card">';
+        if (zero) {
+          ev.alternatives.forEach(function (a) {
+            html += destCardHTML(a.d, true, a.changes);
+          });
+        } else {
+          shownMatches.forEach(function (m) {
+            html += destCardHTML(m.d, false, null);
+          });
+        }
+        html += '</div>';
+        if (extra.length) {
+          html += '<p class="extra">그 외 조건에 맞는 곳: ' + extra.map(function (d) { return d.name; }).join(', ') + '</p>';
+        }
+        html += '<p class="ask-note">상담에서 확인할 것 · 출발월, 2인 예산에 포함된 항공·숙소·식비 범위</p>';
+        html += '</section>';
+
+        var whys = whyBullets(sel);
+        html += '<section class="sec">' +
+          '<h3 class="sec-title">왜 이 지역들이 빠졌나요?</h3>' +
+          '<div class="card"><ul class="why-list">' +
+          whys.map(function (w) { return '<li><span class="why-axis">' + w.axis + '</span><p>' + w.text + '</p></li>'; }).join('') +
+          '</ul>';
+        if (sel.concept === 'both' && shownDests.some(function (d) { return d.id === 'hawaii'; })) {
+          html += '<p class="why-note">참고로 하와이는 플래닛투어 상담 기준 관광·쇼핑 80% + 휴양 20% 비중이라 ‘반반’ 중에서도 관광 쪽에 가까워요.</p>';
+        }
+        html += '</div></section>';
+
+        html += seasonSectionHTML();
+
+        html += '<div class="flow-actions"><button type="button" class="restart-link" data-action="restart">다시 고르기</button></div>';
+        html += '<div class="cta-bar"><div class="cta-bar-inner"><a class="cta" href="' + KAKAO_URL + '" target="_blank" rel="noopener">이 결과로 카톡 상담하기</a></div></div>';
+        html += '</div>';
+        return html;
+      }
+
+      /* ---------- interactions ---------- */
+      function chooseOption(value) {
+        if (!STEPS[step]) return;
+        var key = STEPS[step].key;
+        state[key] = value;
+        storeSet(STORE_KEYS[key], value);
+
+        var btns = document.querySelectorAll('#options .opt');
+        for (var i = 0; i < btns.length; i++) {
+          var on = btns[i].getAttribute('data-value') === value;
+          btns[i].classList.toggle('selected', on);
+          btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+        }
+        var box = document.getElementById('options');
+        if (box) box.classList.add('locked');
+
+        if (advanceTimer) clearTimeout(advanceTimer);
+        advanceTimer = setTimeout(function () {
+          advanceTimer = null;
+          step = Math.min(step + 1, 4);
+          render();
+        }, 200);
+      }
+
+      function restart() {
+        if (advanceTimer) { clearTimeout(advanceTimer); advanceTimer = null; }
+        ['concept', 'duration', 'flight', 'budget', 'season'].forEach(function (k) {
+          storeDel(STORE_KEYS[k]);
+          state[k] = null;
+        });
+        step = 0;
+        render();
+      }
+
+      app.addEventListener('click', function (ev) {
+        var el = ev.target && ev.target.closest ? ev.target.closest('[data-action]') : null;
+        if (!el) return;
+        var action = el.getAttribute('data-action');
+        if (action === 'option') {
+          chooseOption(el.getAttribute('data-value'));
+        } else if (action === 'back') {
+          if (advanceTimer) { clearTimeout(advanceTimer); advanceTimer = null; }
+          step = Math.max(0, step - 1);
+          render();
+        } else if (action === 'restart') {
+          restart();
+        } else if (action === 'season') {
+          var v = el.getAttribute('data-value');
+          state.season = (state.season === v) ? null : v;
+          if (state.season) storeSet(STORE_KEYS.season, state.season); else storeDel(STORE_KEYS.season);
+          render(true);
+        } else if (action === 'apply') {
+          try {
+            var ch = JSON.parse(el.getAttribute('data-changes') || '{}');
+            Object.keys(ch).forEach(function (k) {
+              if (Object.prototype.hasOwnProperty.call(state, k)) {
+                state[k] = ch[k];
+                storeSet(STORE_KEYS[k], ch[k]);
+              }
+            });
+            step = 4;
+            render();
+          } catch (e) {}
+        }
+      });
+
+      function init() {
+        var valid = { concept: CONCEPT_LABEL, duration: DURATION_LABEL, flight: FLIGHT_LABEL, budget: BUDGET_LABEL };
+        var all = true;
+        ['concept', 'duration', 'flight', 'budget'].forEach(function (k) {
+          var v = storeGet(STORE_KEYS[k]);
+          if (v && Object.prototype.hasOwnProperty.call(valid[k], v)) state[k] = v;
+          else all = false;
+        });
+        var sv = storeGet(STORE_KEYS.season);
+        if (sv && seasonLabel(sv)) state.season = sv; else state.season = null;
+        if (all) {
+          step = 4;
+        } else {
+          step = 0;
+          for (var i = 0; i < STEPS.length; i++) {
+            if (!state[STEPS[i].key]) { step = i; break; }
+          }
+        }
+        render();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
