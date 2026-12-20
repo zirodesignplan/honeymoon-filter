@@ -409,6 +409,11 @@
           label: '이탈리아',
           text: '7~8월은 한여름 폭염·성수기 인파(8월 휴가철 휴무 포함)가 겹쳐 비추',
           when: { summer: 'full' }
+        },
+        'eu-swiss': {
+          label: '스위스',
+          text: '11~3월은 인천–취리히 직항이 비운항이고 케이블카 휴장·점검과 흐린 날씨로 푸릇한 알프스 뷰를 보기 어려워 비추',
+          when: { spring: 'part', autumn: 'part', winter: 'full' }
         }
       };
       var SEASON_BY_DEST = {
@@ -416,9 +421,10 @@
         maldives: SEASON.maldives,
         cancun: SEASON.cancun,
         'eu-south': SEASON['eu-south'],
-        'eu-alps': SEASON['eu-alps']
+        'eu-alps': SEASON['eu-alps'],
+        'eu-swiss': SEASON['eu-swiss']
       };
-      var SEASON_ORDER = ['sydney', 'maldives', 'cancun', 'eu-south', 'eu-alps'];
+      var SEASON_ORDER = ['sydney', 'maldives', 'cancun', 'eu-south', 'eu-alps', 'eu-swiss'];
 
       var EURO_IDS = ['europe-east', 'eu-south', 'eu-alps'];
 
@@ -751,10 +757,13 @@
           '<div class="dest-top"><h4 class="dest-name">' + d.name + '</h4><span class="dest-meta">' + flightMeta(d) + '</span></div>' +
           '<p class="dest-reason">' + d.reason + '</p>' +
           '<p class="tradeoff"><strong>포기할 것</strong> · ' + d.tradeoff + '</p>';
-        var se = SEASON_BY_DEST[d.id];
-        if (se) {
-          h += '<p class="season"><span class="season-dot" aria-hidden="true"></span><span><strong>시기별 비추천 안내</strong>' + seasonTag(d.id, state.season) + ' · ' + se.text + '</span></p>';
-        }
+        var seList = d.id === 'eu-alps' ? [
+          { key: 'eu-swiss', item: SEASON['eu-swiss'] },
+          { key: 'eu-alps', item: SEASON['eu-alps'] }
+        ] : (SEASON_BY_DEST[d.id] ? [{ key: d.id, item: SEASON_BY_DEST[d.id] }] : []);
+        seList.forEach(function (entry) {
+          h += '<p class="season"><span class="season-dot" aria-hidden="true"></span><span><strong>시기별 비추천 안내 (' + entry.item.label + ')</strong>' + seasonTag(entry.key, state.season) + ' · ' + entry.item.text + '</span></p>';
+        });
         if (isAlt && changes && changes.length) {
           var map = {};
           changes.forEach(function (c) { map[c.axis] = c.value; });
